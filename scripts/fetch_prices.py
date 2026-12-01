@@ -218,6 +218,50 @@ def mufap_navs():
     return {}
 
 
+# Fallback NAV source. MUFAP's Cloudflare challenge has blocked the GitHub
+# runner for days at a stretch; FinHisaab republishes the MUFAP NAVs (rounded
+# to 2 decimals) on ordinary pages. Used only for tickers MUFAP did not return.
+FINHISAAB = {
+    "ASSF":    "al-ameen-shariah-stock-fund",
+    "AKDISSF": "akd-islamic-stock-fund",
+    "NISIF":   "nbp-islamic-sarmaya-izafa-fund",
+    "NISF":    "nbp-islamic-stock-fund",
+    "AICF":    "al-ameen-islamic-cash-fund",
+    "MICF":    "mahaana-islamic-cash-fund",
+    "MIGF":    "mahaana-islamic-gold-fund",
+}
+FINHISAAB_RE = re.compile(
+    r"Net Asset Value \(NAV\) of [^<>\"]{0,80}? is ([\d,]+\.\d+) PKR, "
+    r"as of (\d{1,2} [A-Za-z]{3,9} \d{4})")
+FINHISAAB_MAX_AGE_DAYS = 10
+
+
+def finhisaab_navs(tickers, today):
+    navs = {}
+    for ticker in tickers:
+        slug = FINHISAAB.get(ticker)
+        if not slug:
+            continue
+        try:
+            page = get_via_curl(f"https://finhisaab.com/mutual-funds/{slug}")
+            m = FINHISAAB_RE.search(page)
+            if not m:
+                print(f"  finhisaab: NAV not found for {ticker}", file=sys.stderr)
+                continue
+            day, month, year = m.group(2).split()
+            as_of = datetime.datetime.strptime(
+                f"{day} {month[:3]} {year}", "%d %b %Y").date()
+            if (today - as_of).days > FINHISAAB_MAX_AGE_DAYS:
+                print(f"  finhisaab: {ticker} NAV too old ({as_of})", file=sys.stderr)
+                continue
+            value = float(m.group(1).replace(",", ""))
+            if 1 < value < 100000:
+                navs[ticker] = value
+        except Exception as e:
+            print(f"  finhisaab fetch failed for {ticker}: {e}", file=sys.stderr)
+    return navs
+
+
 def main():
     prices_path = DATA / "prices.json"
     hist_path = DATA / "history.json"
@@ -237,9 +281,16 @@ def main():
     funds_updated = old.get("funds_updated")
     if should_fetch_funds(funds_updated, pkt_day):
         navs = mufap_navs()
+        missing = [t for t in FINHISAAB if t not in navs]
+        if missing:
+            fallback = finhisaab_navs(
+                missing, datetime.date.fromisoformat(pkt_day))
+            if fallback:
+                print(f"  finhisaab fallback NAVs: {sorted(fallback)}")
+                navs.update(fallback)
         funds.update(navs)
         if navs:
-            print(f"  MUFAP NAVs matched: {sorted(navs)}")
+            print(f"  fund NAVs updated: {sorted(navs)}")
             funds_updated = pkt_day
         else:
             stale_days = None
