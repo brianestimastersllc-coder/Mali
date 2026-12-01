@@ -24,6 +24,7 @@ FUNDS = {
     "MIF":     "meezan islamic fund",
     "AICF":    "al ameen islamic cash fund",
     "MICF":    "mahaana islamic cash fund",
+    "MIGF":    "mahaana islamic gold fund",
     "AKDISIF": "akd islamic income fund",
 }
 

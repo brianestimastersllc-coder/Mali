@@ -265,14 +265,15 @@ const DEFAULT_HOLDINGS = {
     { sym:'NISIF',   name:'NBP Islamic Sarmaya Izafa Fund',   qty:11554.72, avg:34.90 },
     { sym:'NISF',    name:'NBP Islamic Stock Fund',           qty:9544.83,  avg:20.95 },
     { sym:'AICF',    name:'Al-Ameen Islamic Cash Fund',       qty:2944.20,  avg:102.70 },
-    { sym:'MICF',    name:'Mahaana Islamic Cash Fund',        qty:3693.15,  avg:108.31 }
+    { sym:'MICF',    name:'Mahaana Islamic Cash Fund',        qty:3693.15,  avg:108.31 },
+    { sym:'MIGF',    name:'Mahaana Islamic Gold Fund',        qty:22491.35, avg:8.8923 }
   ],
   cash: 109555
 };
 
 // Bump HOLD_VERSION whenever DEFAULT_HOLDINGS is re-synced from the broker; devices with an older
 // stamp drop their saved copy and adopt the new defaults (otherwise a Settings save would pin old numbers forever).
-const HOLD_VERSION = '2026-11-30';
+const HOLD_VERSION = '2026-12-01';
 try {
   if (localStorage.getItem('mali-hold-version') !== HOLD_VERSION) {
     localStorage.removeItem(LS_HOLD);
