@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T14:02:37Z",
+  "updated": "2026-12-03T03:29:28Z",
   "stocks": {
     "AVN": 25.36,
     "BWCL": 461.88,
@@ -21,15 +21,15 @@
     "UPFL": 26923.9
   },
   "funds": {
-    "ASSF": 481.42,
-    "AKDISSF": 103.07,
-    "NISIF": 34.75,
-    "NISF": 24.8,
+    "ASSF": 480.81,
+    "AKDISSF": 102.59,
+    "NISIF": 34.61,
+    "NISF": 24.65,
     "MIF": 163.335,
-    "AICF": 105.69,
-    "MICF": 112.05,
+    "AICF": 105.74,
+    "MICF": 112.09,
     "AKDISIF": 54.9123,
-    "MIGF": 8.74
+    "MIGF": 8.78
   },
-  "funds_updated": "2026-12-02"
+  "funds_updated": "2026-12-03"
 }
