@@ -1,35 +1,35 @@
 {
-  "updated": "2026-12-03T18:21:35Z",
+  "updated": "2026-12-04T05:17:07Z",
   "stocks": {
-    "AVN": 25.2,
-    "BWCL": 449.56,
-    "CPHL": 62.87,
-    "FABL": 93.29,
-    "NATF": 331.52,
-    "GLAXO": 328.99,
-    "AIRLINK": 109.41,
-    "MEBL": 530.19,
-    "EFERT": 217.53,
-    "MUGHAL": 61.54,
-    "MZNPETF": 18.1,
-    "GHGL": 39.84,
-    "SEARL": 79.05,
-    "FATIMA": 154.65,
-    "MIIETF": 16.8,
-    "FFL": 15.11,
-    "DCR": 38.65,
-    "UPFL": 26536.14
+    "AVN": 25.05,
+    "BWCL": 444.01,
+    "CPHL": 62.5,
+    "FABL": 93.1,
+    "NATF": 335.0,
+    "GLAXO": 331.0,
+    "AIRLINK": 109.69,
+    "MEBL": 534.75,
+    "EFERT": 217.12,
+    "MUGHAL": 61.95,
+    "MZNPETF": 18.15,
+    "GHGL": 39.9,
+    "SEARL": 79.71,
+    "FATIMA": 153.95,
+    "MIIETF": 16.72,
+    "FFL": 15.2,
+    "DCR": 38.69,
+    "UPFL": 26600.0
   },
   "funds": {
     "ASSF": 476.94,
     "AKDISSF": 102.01,
-    "NISIF": 34.61,
+    "NISIF": 34.4,
     "NISF": 24.46,
     "MIF": 163.335,
-    "AICF": 105.74,
+    "AICF": 105.8,
     "MICF": 112.12,
     "AKDISIF": 54.9123,
-    "MIGF": 8.78
+    "MIGF": 8.88
   },
-  "funds_updated": "2026-12-03"
+  "funds_updated": "2026-12-04"
 }
