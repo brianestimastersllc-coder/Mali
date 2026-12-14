@@ -244,7 +244,7 @@ const DEFAULT_HOLDINGS = {
     { sym:'BWCL',    name:'Bestway Cement',            qty:1700,  avg:461.30 },
     { sym:'CPHL',    name:'Citi Pharma',               qty:9000, avg:83.32 },
     { sym:'FABL',    name:'Faysal Bank',               qty:7000, avg:70.93 },
-    { sym:'NATF',    name:'National Foods',            qty:3900, avg:345.77 },
+    { sym:'NATF',    name:'National Foods',            qty:19500, avg:69.154 },
     { sym:'GLAXO',   name:'GlaxoSmithKline Pakistan',  qty:2000, avg:348.06 },
     { sym:'AIRLINK', name:'Air Link Communication',    qty:4500, avg:137.62 },
     { sym:'AVN',     name:'Avanceon',                  qty:7500, avg:27.45 },
@@ -273,7 +273,7 @@ const DEFAULT_HOLDINGS = {
 
 // Bump HOLD_VERSION whenever DEFAULT_HOLDINGS is re-synced from the broker; devices with an older
 // stamp drop their saved copy and adopt the new defaults (otherwise a Settings save would pin old numbers forever).
-const HOLD_VERSION = '2026-12-10';
+const HOLD_VERSION = '2026-12-14';
 try {
   if (localStorage.getItem('mali-hold-version') !== HOLD_VERSION) {
     localStorage.removeItem(LS_HOLD);
