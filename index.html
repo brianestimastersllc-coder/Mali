@@ -253,7 +253,7 @@ const DEFAULT_HOLDINGS = {
     { sym:'MUGHAL',  name:'Mughal Iron & Steel',       qty:5100, avg:64.92 },
     { sym:'MZNPETF', name:'Meezan Pakistan ETF',       qty:60000, avg:17.91 },
     { sym:'GHGL',    name:'Ghani Glass',               qty:8686, avg:35.49 },
-    { sym:'SEARL',   name:'The Searle Company',        qty:3450,  avg:82.11 },
+    { sym:'SEARL',   name:'The Searle Company',        qty:4000,  avg:81.27675 },
     { sym:'FATIMA',  name:'Fatima Fertilizer',         qty:1200,  avg:107.50 },
     { sym:'MIIETF',  name:'Mahaana Islamic Index ETF', qty:35000, avg:16.13 },
     { sym:'FFL',     name:'Fauji Foods',               qty:14000, avg:14.48 },
@@ -268,12 +268,12 @@ const DEFAULT_HOLDINGS = {
     { sym:'MICF',    name:'Mahaana Islamic Cash Fund',        qty:3693.15,  avg:108.31 },
     { sym:'MIGF',    name:'Mahaana Islamic Gold Fund',        qty:44153.3229, avg:8.832857 }
   ],
-  cash: 109555
+  cash: 67727.5
 };
 
 // Bump HOLD_VERSION whenever DEFAULT_HOLDINGS is re-synced from the broker; devices with an older
 // stamp drop their saved copy and adopt the new defaults (otherwise a Settings save would pin old numbers forever).
-const HOLD_VERSION = '2026-12-16';
+const HOLD_VERSION = '2026-12-16-2';
 try {
   if (localStorage.getItem('mali-hold-version') !== HOLD_VERSION) {
     localStorage.removeItem(LS_HOLD);
