@@ -148,23 +148,21 @@
   .btn.gold { background:var(--gold); color:#12182c; font-weight:700; border:none; }
   .btn.danger { color:var(--red); }
   .muted { color:var(--dim); font-size:12px; line-height:1.5; }
-.calm-row { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.5; }
-.calm-row:last-child { border-bottom:0; }
-.calm-row .ck { flex:0 0 22px; }
-.calm-row small { display:block; color:var(--dim); font-size:12px; margin-top:2px; }
-.calm-bar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:10px 0 8px; }
-.calm-bar i { display:block; height:100%; }
-.calm-leg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--dim); }
-.calm-leg b { color:var(--txt); font-weight:600; }
-.cdot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
-.co { padding:10px 0; border-bottom:1px solid var(--line); }
+.cchips { display:flex; gap:8px; margin-bottom:12px; }
+.cchip { flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 4px; text-align:center; }
+.cchip b { display:block; font-size:18px; }
+.cchip span { display:block; font-size:10.5px; color:var(--dim); margin-top:3px; line-height:1.3; }
+.cleg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--dim); margin-top:8px; }
+.cleg b { color:var(--txt); font-weight:600; }
+.csw { display:inline-block; width:16px; border-top:3px solid; vertical-align:middle; margin-right:5px; border-radius:2px; }
+.co { padding:9px 0 9px 12px; border-bottom:1px solid var(--line); border-left:4px solid var(--dim); cursor:pointer; }
 .co:last-child { border-bottom:0; }
-.co .h { display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:14px; }
-.co .n { font-size:12px; color:var(--txt); margin-top:3px; }
-.co .w { font-size:12px; color:var(--dim); line-height:1.5; margin-top:3px; }
-.st { font-size:11px; font-weight:600; padding:2px 9px; border-radius:10px; border:1px solid currentColor; }
-.kv { display:flex; justify-content:space-between; gap:12px; padding:6px 0; font-size:13px; }
-.kv span:first-child { color:var(--dim); }
+.co .h { font-weight:700; font-size:14px; }
+.co .h small { font-weight:400; color:var(--dim); font-size:12px; margin-left:6px; }
+.co .pls { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+.co .p2 { font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; border:1px solid; }
+.co .w { display:none; font-size:12px; color:var(--dim); line-height:1.5; margin-top:6px; }
+.co.open .w { display:block; }
   .del { background:none; border:none; color:var(--red); font-size:16px; padding:4px; }
   #toast {
     position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
@@ -582,114 +580,101 @@ function renderAdvisor() {
     <div class="disclaimer">${advice.disclaimer || 'Automated research by your Claude portfolio agent — a decision aid, not licensed financial advice. Verify prices with your broker before trading.'}</div>`;
 }
 
-// ---- Sukoon: the evidence page (fundamentals + honest scoreboard) ----
-const CALM_ETF = ['MZNPETF','MIIETF'], CALM_CASHF = ['AICF','MICF'];
-const CALM_ST = { strong:{ t:'Mazboot', c:'var(--green)', o:0 }, watch:{ t:'Nazar mein', c:'var(--orange)', o:1 }, weak:{ t:'Kamzor', c:'var(--red)', o:2 } };
-const CALM_B = { stock:['Companies','var(--gold)'], etf:['Index ETF','var(--blue)'], active:['Stock funds','var(--green)'], cashf:['Cash funds','var(--dim)'], gold:['Gold','var(--orange)'], cash:['Cash','#6b7694'] };
+// ---- Sukoon: one-glance evidence page (time chart + company report card) ----
+const CALM_ETF = ['MZNPETF','MIIETF'];
+const CALM_ST = { strong:{ c:'var(--green)', o:0 }, watch:{ c:'var(--orange)', o:1 }, weak:{ c:'var(--red)', o:2 } };
 function pctTxt(v) { return (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; }
+function calmChart(H) {
+  const days = Object.keys(history).sort();
+  if (days.length < 10) return '';
+  const basket = d => { let t = 0;
+    for (const h of holdings.stocks) t += (history[d].stocks?.[h.sym] ?? priceOf('stock', h)) * h.qty;
+    for (const h of holdings.funds)  t += (history[d].funds?.[h.sym]  ?? priceOf('fund', h))  * h.qty;
+    return t; };
+  const t0 = new Date(days[0]).getTime(), t1 = new Date(days[days.length - 1]).getTime(), span = (t1 - t0) || 1;
+  const b0 = basket(days[0]), a0 = history[days[0]].funds?.AICF, cpi = (H.macro && H.macro.cpi) || 0;
+  const me = [], cash = [], inf = []; let lastA = 100;
+  for (const d of days) {
+    const t = new Date(d).getTime(), x = (t - t0) / span, a = history[d].funds?.AICF;
+    if (a && a0) lastA = a / a0 * 100;
+    me.push([x, basket(d) / b0 * 100]); cash.push([x, lastA]);
+    inf.push([x, 100 * Math.pow(1 + cpi / 100, (t - t0) / 31557600000)]);
+  }
+  const ys = [...me, ...cash, ...inf].map(p => p[1]);
+  const step = (Math.max(...ys) - Math.min(...ys)) > 30 ? 10 : 5;
+  const lo = Math.floor(Math.min(...ys, 100) / step) * step, hi = Math.ceil(Math.max(...ys, 100) / step) * step;
+  const W = 360, Ht = 190, pl = 30, pr = 8, pt = 10, pb = 22;
+  const px = x => pl + x * (W - pl - pr), py = y => pt + (hi - y) / (hi - lo) * (Ht - pt - pb);
+  const path = (arr, col, w, dash) => `<polyline points="${arr.map(p => px(p[0]).toFixed(1) + ',' + py(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+  let grid = '';
+  for (let v = lo; v <= hi; v += step) grid += `<line x1="${pl}" x2="${W - pr}" y1="${py(v).toFixed(1)}" y2="${py(v).toFixed(1)}" stroke="var(--line)" stroke-width="${v === 100 ? 1.4 : .6}"${v === 100 ? ' stroke-dasharray="3 3"' : ''}/><text x="${pl - 4}" y="${(py(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--dim)">${v}</text>`;
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dStart = new Date(days[0]);
+  let ticks = `<text x="${pl}" y="${Ht - 6}" font-size="9" fill="var(--dim)">${dStart.getDate()} ${MON[dStart.getMonth()]}</text>`;
+  for (let m = new Date(dStart.getFullYear(), dStart.getMonth() + 1, 1); m.getTime() < t1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const x = (m.getTime() - t0) / span;
+    if (x > 0.12) ticks += `<text x="${px(x).toFixed(1)}" y="${Ht - 6}" font-size="9" fill="var(--dim)" text-anchor="middle">${MON[m.getMonth()]}</text>`;
+  }
+  const end = (arr, col) => { const p = arr[arr.length - 1]; return `<circle cx="${px(p[0]).toFixed(1)}" cy="${py(p[1]).toFixed(1)}" r="3.2" fill="${col}"/>`; };
+  const chg = arr => arr[arr.length - 1][1] - 100;
+  const lbl = `${dStart.getDate()} ${MON[dStart.getMonth()]}`;
+  return `<div class="card">
+    <div class="adv-head">Mera paisa vs cash vs mehngai</div>
+    <div class="muted" style="margin-bottom:6px">${lbl} ko sab = 100 · aaj ke holdings ki qeemat</div>
+    <svg viewBox="0 0 ${W} ${Ht}" style="width:100%;height:auto;display:block">${grid}${ticks}
+      ${path(inf, 'var(--red)', 1.6, '4 3')}${path(cash, 'var(--blue)', 2.2)}${path(me, 'var(--gold)', 2.8)}
+      ${end(inf, 'var(--red)')}${end(cash, 'var(--blue)')}${end(me, 'var(--gold)')}</svg>
+    <div class="cleg">
+      <span><span class="csw" style="border-color:var(--gold)"></span>Mera portfolio <b class="${cls(chg(me))}">${pctTxt(chg(me))}</b></span>
+      <span><span class="csw" style="border-color:var(--blue)"></span>Cash fund <b class="${cls(chg(cash))}">${pctTxt(chg(cash))}</b></span>
+      <span><span class="csw" style="border-color:var(--red);border-top-style:dashed"></span>Mehngai <b>${pctTxt(chg(inf))}</b></span>
+    </div>
+    <p class="muted" style="margin-top:8px">Sirf qeemat ka asar, dividend shamil nahi. Faisla 5+ saal par hota hai, 5 mahine par nahi.</p>
+  </div>`;
+}
 function renderCalm() {
   const el = document.getElementById('calmContent');
   if (!el) return;
   const H = advice && advice.health;
   if (!H || !H.stocks) { el.innerHTML = '<div class="card muted">Yeh page agle review ke baad bhar jayega.</div>'; return; }
-  const sum = (arr, k) => arr.reduce((s, x) => s + x[k], 0);
-  const cash = holdings.cash || 0;
-  const pos = [];
-  for (const h of holdings.stocks) pos.push({ sym:h.sym, kind:'stock', val:priceOf('stock', h) * h.qty, inv:h.avg * h.qty });
-  for (const h of holdings.funds)  pos.push({ sym:h.sym, kind:'fund',  val:priceOf('fund', h) * h.qty,  inv:h.avg * h.qty });
-  const valAll = sum(pos, 'val'), invAll = sum(pos, 'inv'), total = valAll + cash;
-  const bucket = x => x.kind === 'stock' ? (CALM_ETF.includes(x.sym) ? 'etf' : 'stock')
-    : CALM_CASHF.includes(x.sym) ? 'cashf' : x.sym === 'MIGF' ? 'gold' : 'active';
-  const bv = { stock:0, etf:0, active:0, cashf:0, gold:0, cash:cash };
-  for (const x of pos) bv[bucket(x)] += x.val;
-  const keys = Object.keys(CALM_B).filter(k => bv[k] > 0);
-  const bar = keys.map(k => `<i style="width:${(bv[k] / total * 100).toFixed(2)}%;background:${CALM_B[k][1]}"></i>`).join('');
-  const leg = keys.map(k => `<span><span class="cdot" style="background:${CALM_B[k][1]}"></span>${CALM_B[k][0]} <b>${bv[k] / total < 0.005 ? "<1" : (bv[k] / total * 100).toFixed(0)}%</b></span>`).join('');
-
   const cos = holdings.stocks.filter(h => !CALM_ETF.includes(h.sym) && H.stocks[h.sym]).map(h => {
     const d = H.stocks[h.sym], px = priceOf('stock', h);
     return { sym:h.sym, name:h.name, d, px, val:px * h.qty, div:(d.dps || 0) * h.qty,
       pe:d.eps > 0 ? px / d.eps : null, dy:d.dps > 0 ? d.dps / px * 100 : 0, st:CALM_ST[d.status] || CALM_ST.watch };
   }).sort((a, b) => a.st.o - b.st.o || b.val - a.val);
-  const losers = cos.filter(c => c.d.earns === false);
-  const earners = cos.length - losers.length;
-  const divTot = sum(cos, 'div'), stockVal = sum(cos, 'val');
-  const cheap = cos.filter(c => c.pe && c.pe <= 15).length;
-  const nonStrong = cos.filter(c => c.d.status !== 'strong').length;
-  const big = [...pos].sort((a, b) => b.val - a.val);
-  const top5 = big.slice(0, 5).reduce((s, x) => s + x.val, 0);
-  const row = (ok, t, s) => `<div class="calm-row"><span class="ck">${ok ? '✅' : '⚠️'}</span><div>${t}${s ? `<small>${s}</small>` : ''}</div></div>`;
-  const loserTxt = losers.map(c => { const a = adviceFor(c.sym); return `${c.sym} nuqsan mein hai${a ? ` (Mali: ${a.action})` : ''}`; }).join(', ');
-
-  const pl = valAll - invAll, plp = invAll ? pl / invAll * 100 : 0;
-  const cf = pos.filter(x => CALM_CASHF.includes(x.sym)), cfInv = sum(cf, 'inv'), cfPl = sum(cf, 'val') - cfInv;
-  const days = Object.keys(history).sort();
-  let since = '';
-  if (days.length > 5) {
-    const d0 = days[0], d1 = days[days.length - 1];
-    const basket = d => { let t = 0;
-      for (const h of holdings.stocks) t += (history[d].stocks?.[h.sym] ?? priceOf('stock', h)) * h.qty;
-      for (const h of holdings.funds)  t += (history[d].funds?.[h.sym]  ?? priceOf('fund', h))  * h.qty;
-      return t; };
-    const bch = (basket(d1) / basket(d0) - 1) * 100;
-    const c0 = history[d0].funds?.AICF, c1 = history[d1].funds?.AICF;
-    const cch = c0 && c1 ? (c1 / c0 - 1) * 100 : null;
-    const lbl = new Date(d0).toLocaleDateString('en-PK', { day:'numeric', month:'short' });
-    since = `<div class="kv"><span>${lbl} se aaj tak, aap ke maujooda holdings ki qeemat</span><b class="${cls(bch)}">${pctTxt(bch)}</b></div>`
-      + (cch == null ? '' : `<div class="kv"><span>Isi dauran cash fund (AICF)</span><b class="${cls(cch)}">${pctTxt(cch)}</b></div>`)
-      + (cch == null ? '' : `<p class="muted" style="margin-top:8px">${bch < cch
-        ? 'Is dauran cash behtar raha, aur yeh sach hai (yeh sirf qeemat ka farq hai, dividend shamil nahi). Jab bazaar girta hai to aisa hota hai. 5+ saal ke plan ka imtihan 5 mahine nahi.'
-        : 'Is dauran aap ke holdings cash se aage rahe.'}</p>`);
-  }
-  const m = H.macro || {};
-  const real = (m.tbill != null && m.cpi != null) ? (m.tbill - m.cpi) : null;
-
+  const earners = cos.filter(c => c.d.earns !== false).length;
+  const divMonth = cos.reduce((s, c) => s + c.div, 0) / 12;
+  let inv = 0, val = 0;
+  for (const h of holdings.stocks) { inv += h.avg * h.qty; val += priceOf('stock', h) * h.qty; }
+  for (const h of holdings.funds)  { inv += h.avg * h.qty; val += priceOf('fund', h)  * h.qty; }
+  const plp = inv ? (val - inv) / inv * 100 : 0;
+  const pill = (txt, c) => `<span class="p2" style="color:${c}">${txt}</span>`;
+  const card = c => {
+    const d = c.d;
+    const profit = d.earns === false ? pill('Nuqsan', 'var(--red)')
+      : ((d.roe != null && d.roe < 8) || (c.pe && c.pe > 30)) ? pill('Munafa kam', 'var(--orange)') : pill('Munafa ✓', 'var(--green)');
+    const div = c.dy >= 4 ? pill('Dividend ' + c.dy.toFixed(1) + '%', 'var(--green)')
+      : c.dy > 0 ? pill('Dividend ' + c.dy.toFixed(1) + '%', 'var(--orange)') : pill('Dividend nahi', 'var(--dim)');
+    const debt = d.bank ? pill('Bank', 'var(--dim)') : d.de == null ? pill('Qarz –', 'var(--dim)')
+      : d.de <= 0.5 ? pill('Qarz kam', 'var(--green)') : d.de <= 1 ? pill('Qarz theek', 'var(--orange)') : pill('Qarz zyada', 'var(--red)');
+    return `<div class="co" style="border-left-color:${c.st.c}" onclick="this.classList.toggle('open')">
+      <div class="h">${c.sym}<small>${c.name}</small></div>
+      <div class="pls">${profit}${div}${debt}</div>
+      <div class="w">${d.why || ''}</div></div>`;
+  };
   el.innerHTML = `
-    <div class="card">
-      <div class="adv-head">Kya yeh satta hai?</div>
-      <p class="muted" style="margin-bottom:6px">Satta = daam par shart, munafe ko dekhe baghair. Yeh jaanchein, aur sach dikhata hai, tareef nahi.</p>
-      ${row(!losers.length, `<b>${earners} / ${cos.length}</b> companies munafa kama rahi hain`, loserTxt || 'Har company ka pichle 12 mahine ka munafa positive hai.')}
-      ${row(big[0].val / total < 0.15, `Paisa <b>${cos.length} companies + ${pos.length - cos.length} funds/ETF</b> mein bata hua hai`, `Sab se bara hissa ${big[0].sym} ${(big[0].val / total * 100).toFixed(1)}% · top 5 milakar ${(top5 / total * 100).toFixed(0)}%`)}
-      ${row(divTot > 0, `Pichle 12 mahine mein in companies ne <b>${rs(divTot)}</b> dividend diya`, `Taqreeban ${rs(divTot / 12)} mahina, tax se pehle, aap ke maujooda shares par (${stockVal ? (divTot / stockVal * 100).toFixed(1) : 0}%).`)}
-      ${row(cheap >= cos.length / 2, `<b>${cheap}</b> companies ka P/E 15 se neeche hai`, 'P/E = ek rupay ke saalana munafe ke liye aap kitna daam dete hain. Kam = saste.')}
-      ${row(true, 'Plan <b>5+ saal</b> ka, rule ke saath', 'Naya paisa Invest tab ke daam-aur-munafa wale levels par jata hai, khabar ya tip par nahi.')}
-      ${row(nonStrong === 0, `<b>${nonStrong}</b> companies Mali ki nazar mein hain ya kamzor hain`, 'Neeche dekhein kyun. Kamzori chhupai nahi ja rahi.')}
+    <div class="cchips">
+      <div class="cchip"><b class="${earners === cos.length ? 'up' : ''}">${earners}/${cos.length}</b><span>companies munafa mein</span></div>
+      <div class="cchip"><b class="up">${rs(divMonth)}</b><span>dividend / mahina (pichle 12 mahine)</span></div>
+      <div class="cchip"><b class="${cls(plp)}">${pctTxt(plp)}</b><span>lagat se aaj tak</span></div>
     </div>
-
+    ${calmChart(H)}
+    <div class="sec-title">Companies ka report card</div>
     <div class="card">
-      <div class="adv-head">Aap ke paise kahan hain</div>
-      <div class="calm-bar">${bar}</div>
-      <div class="calm-leg">${leg}</div>
+      <p class="muted" style="margin-bottom:6px">Hara = mazboot · narangi = nazar mein · lal = kamzor. Wajah dekhne ke liye company par tap karein.</p>
+      ${cos.map(card).join('')}
     </div>
-
-    <div class="card">
-      <div class="adv-head">Ab tak ka hisaab (sach)</div>
-      <div class="kv"><span>Aap ne lagaya</span><b>${rs(invAll)}</b></div>
-      <div class="kv"><span>Aaj ki qeemat</span><b>${rs(valAll)}</b></div>
-      <div class="kv"><span>Farq</span><b class="${cls(pl)}">${sign(pl)}${fmt0.format(pl)} (${pctTxt(plp)})</b></div>
-      ${cfInv ? `<div class="kv"><span>Aap ke cash funds apni lagat par</span><b class="${cls(cfPl)}">${pctTxt(cfPl / cfInv * 100)}</b></div>` : ''}
-      <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${since}</div>
-    </div>
-
-    <div class="card">
-      <div class="adv-head">Cash se muqabla</div>
-      ${m.tbill != null ? `<div class="kv"><span>T-bill (sarkari qarz, taqreeban bina risk)</span><b>${m.tbill}%</b></div>
-      <div class="kv"><span>Mehngai (CPI)</span><b>${m.cpi}%</b></div>
-      <div class="kv"><span>Cash ki asli kamayi (tax se pehle)</span><b>${real.toFixed(1)}%</b></div>` : ''}
-      <div class="kv"><span>Aap ki companies ka dividend (12 mahine)</span><b>${stockVal ? (divTot / stockVal * 100).toFixed(1) : 0}%</b></div>
-      <p class="muted" style="margin-top:8px">Cash ki kamayi pakki lagti hai, magar SBP rate ghataye ${m.policy != null ? `(abhi ${m.policy}%)` : ''} to woh bhi ghat jati hai, aur mehngai ke baad bachta kam hai. Companies ka munafa aam taur par mehngai ke saath barhta hai aur dividend upar se milta hai. Qeemat zaroor upar neeche hoti hai, kabhi saalon tak. Is liye plan: chhota hissa cash funds mein, zyada hissa companies mein, 5+ saal ke liye.</p>
-    </div>
-
-    <div class="sec-title">Companies ki sehat</div>
-    <div class="card">
-      ${cos.map(c => `
-        <div class="co">
-          <div class="h"><span>${c.sym} <span style="font-weight:400;color:var(--dim);font-size:12px">${c.name}</span></span><span class="st" style="color:${c.st.c}">${c.st.t}</span></div>
-          <div class="n">P/E ${c.pe ? c.pe.toFixed(1) : '–'} · dividend ${c.dy ? c.dy.toFixed(1) + '%' : 'nahi'} · munafa par wapsi ${c.d.roe != null ? c.d.roe + '%' : '–'}</div>
-          <div class="w">${c.d.why || ''}</div>
-        </div>`).join('')}
-    </div>
-    <div class="disclaimer">Data: ${H.updated || ''} (stockanalysis.com + Mali ka review). Yeh page sehat dikhata hai, qeemat ki guarantee nahi.</div>`;
+    <div class="disclaimer">Data: ${H.updated || ''} (stockanalysis.com + Mali ka review). Sehat dikhata hai, qeemat ki guarantee nahi.</div>`;
 }
 function renderSettings() {
   const mk = (arr, listId) => {
